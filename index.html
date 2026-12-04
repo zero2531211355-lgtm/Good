@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Shirt Studio - Single File Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: #18191c;
+            color: #e4e6eb;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .studio-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .topbar {
+            height: 60px;
+            background-color: #242526;
+            border-bottom: 1px solid #3a3b3c;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .logo span {
+            font-size: 12px;
+            background: #3a3b3c;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-left: 8px;
+            color: #b0b3b8;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            background-color: #242526;
+            border-right: 1px solid #3a3b3c;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .panel {
+            background-color: #2f3031;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .panel h4 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .tool-btn {
+            padding: 8px 4px;
+            background: #3a3b3c;
+            border: 1px solid transparent;
+            color: #e4e6eb;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.15s;
+        }
+
+        .tool-btn.active {
+            background: #0084ff;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .control-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        input[type="color"] {
+            width: 50px;
+            height: 30px;
+            border: none;
+            background: none;
+            cursor: pointer;
+        }
+
+        input[type="number"] {
+            width: 70px;
+            padding: 4px;
+            background: #3a3b3c;
+            border: 1px solid #4e4f50;
+            color: #fff;
+            border-radius: 4px;
+        }
+
+        .text-input, .file-input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            background: #3a3b3c;
+            border: 1px solid #4e4f50;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .btn-primary, .btn-secondary, .btn-icon {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background: #00a400;
+            color: white;
+        }
+        .btn-primary:hover { background: #008a00; }
+
+        .btn-secondary {
+            width: 100%;
+            background: #0084ff;
+            color: white;
+        }
+        .btn-secondary:hover { background: #006edb; }
+
+        .btn-icon {
+            background: #3a3b3c;
+            color: #e4e6eb;
+        }
+        .btn-icon:hover { background: #4e4f50; }
+        .btn-icon.danger:hover { background: #d93025; color: white; }
+
+        .hidden { display: none; }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .hint {
+            font-size: 11px;
+            color: #b0b3b8;
+            margin-top: 6px;
+        }
+
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: radial-gradient(#3a3b3c 1px, transparent 1px);
+            background-size: 20px 20px;
+            overflow: auto;
+            padding: 20px;
+        }
+
+        .canvas-box {
+            position: relative;
+            width: 585px;
+            height: 559px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #overlayCanvas {
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="studio-wrapper">
+        <!-- แถบด้านบน -->
+        <header class="topbar">
+            <div class="logo">👕 Roblox Shirt Studio <span>585x559 Standard</span></div>
+            <div class="top-actions">
+                <button id="undoBtn" class="btn-icon" title="ย้อนกลับ">↩️ Undo</button>
+                <button id="clearBtn" class="btn-icon danger">🗑️ ล้างทั้งหมด</button>
+                <button id="downloadBtn" class="btn-primary">💾 ดาวน์โหลด (.PNG)</button>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <!-- แถบเครื่องมือด้านซ้าย -->
+            <aside class="sidebar">
+                <div class="panel">
+                    <h4>🖌️ เครื่องมือวาด</h4>
+                    <div class="tool-grid">
+                        <button class="tool-btn active" data-tool="brush">พู่กัน</button>
+                        <button class="tool-btn" data-tool="eraser">ยางลบ</button>
+                        <button class="tool-btn" data-tool="fill">เทสีพื้น</button>
+                    </div>
+                    <div class="control-row">
+                        <label>สี:</label>
+                        <input type="color" id="colorPicker" value="#ff3b30">
+                    </div>
+                    <div class="control-row">
+                        <label>ขนาดเส้น: <span id="sizeVal">8</span>px</label>
+                        <input type="range" id="brushSize" min="1" max="60" value="8">
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h4>🖼️ เพิ่มรูปภาพ / สติกเกอร์</h4>
+                    <input type="file" id="imageLoader" accept="image/*" class="file-input">
+                    <div id="imageControls" class="hidden">
+                        <div class="control-row">
+                            <label>ขนาดรูป:</label>
+                            <input type="range" id="imgScale" min="10" max="300" value="100">
+                        </div>
+                        <p class="hint" style="margin-bottom: 8px;">*คลิกลากรูปบนเทมเพลตเพื่อจัดตำแหน่ง</p>
+                        <button id="stampImgBtn" class="btn-secondary">✅ วางรูปลงบนเสื้อ</button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h4>🔤 เพิ่มข้อความ</h4>
+                    <input type="text" id="textInput" placeholder="พิมพ์ข้อความที่นี่..." class="text-input">
+                    <div class="control-row">
+                        <label>ขนาดตัวอักษร:</label>
+                        <input type="number" id="fontSize" value="24" min="10" max="100">
+                    </div>
+                    <button id="addTextBtn" class="btn-secondary">➕ แปะข้อความ</button>
+                </div>
+
+                <div class="panel">
+                    <h4>📐 การแสดงผล</h4>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="toggleGuide" checked>
+                        แสดงเส้นไกด์ไลน์ Roblox
+                    </label>
+                    <p class="hint">*เส้นไกด์ไลน์จะถูกซ่อนอัตโนมัติตอนกดดาวน์โหลด</p>
+                </div>
+            </aside>
+
+            <!-- พื้นที่ออกแบบตรงกลาง -->
+            <main class="canvas-area">
+                <div class="canvas-box">
+                    <canvas id="designCanvas" width="585" height="559"></canvas>
+                    <canvas id="overlayCanvas" width="585" height="559"></canvas>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const designCanvas = document.getElementById('designCanvas');
+        const ctx = designCanvas.getContext('2d');
+        const overlayCanvas = document.getElementById('overlayCanvas');
+        const oCtx = overlayCanvas.getContext('2d');
+
+        // UI Elements
+        const toolBtns = document.querySelectorAll('.tool-btn');
+        const colorPicker = document.getElementById('colorPicker');
+        const brushSize = document.getElementById('brushSize');
+        const sizeVal = document.getElementById('sizeVal');
+        const undoBtn = document.getElementById('undoBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const toggleGuide = document.getElementById('toggleGuide');
+
+        // Image & Text Elements
+        const imageLoader = document.getElementById('imageLoader');
+        const imageControls = document.getElementById('imageControls');
+        const imgScale = document.getElementById('imgScale');
+        const stampImgBtn = document.getElementById('stampImgBtn');
+        const textInput = document.getElementById('textInput');
+        const fontSize = document.getElementById('fontSize');
+        const addTextBtn = document.getElementById('addTextBtn');
+
+        let currentTool = 'brush';
+        let isDrawing = false;
+        let history = [];
+
+        // สถานะรูปภาพที่กำลังรอวาง
+        let activeImg = null;
+        let imgPos = { x: 200, y: 150, scale: 1 };
+        let isDraggingImg = false;
+
+        // บันทึกประวัติสำหรับ Undo
+        function saveState() {
+            if (history.length > 20) history.shift();
+            history.push(designCanvas.toDataURL());
+        }
+
+        // วาดเส้นไกด์ไลน์มาตรฐาน Roblox 585x559 ครบทุกชิ้นส่วน
+        function drawRobloxTemplate() {
+            oCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+            // วาดพรีวิวรูปภาพที่กำลังอัปโหลด (ถ้ามี)
+            if (activeImg) {
+                const w = activeImg.width * imgPos.scale;
+                const h = activeImg.height * imgPos.scale;
+                oCtx.drawImage(activeImg, imgPos.x, imgPos.y, w, h);
+                oCtx.strokeStyle = '#0084ff';
+                oCtx.lineWidth = 2;
+                oCtx.setLineDash([5, 5]);
+                oCtx.strokeRect(imgPos.x, imgPos.y, w, h);
+                oCtx.setLineDash([]);
+            }
+
+            if (!toggleGuide.checked) return;
+
+            const parts = [
+                // Torso (ลำตัว)
+                { x: 231, y: 8, w: 128, h: 64, label: 'UP', color: 'rgba(0, 150, 255, 0.25)' },
+                { x: 165, y: 74, w: 64, h: 128, label: 'R', color: 'rgba(255, 193, 7, 0.25)' },
+                { x: 231, y: 74, w: 128, h: 128, label: 'FRONT (อก)', color: 'rgba(255, 59, 48, 0.25)' },
+                { x: 361, y: 74, w: 64, h: 128, label: 'L', color: 'rgba(76, 217, 100, 0.25)' },
+                { x: 427, y: 74, w: 128, h: 128, label: 'BACK (หลัง)', color: 'rgba(88, 86, 214, 0.25)' },
+                { x: 231, y: 204, w: 128, h: 64, label: 'DOWN', color: 'rgba(0, 150, 255, 0.25)' },
+
+                // Right Arm (แขนขวา)
+                { x: 217, y: 289, w: 64, h: 64, label: 'UP', color: 'rgba(0, 150, 255, 0.2)' },
+                { x: 19, y: 355, w: 64, h: 128, label: 'OUT', color: 'rgba(255, 149, 0, 0.2)' },
+                { x: 85, y: 355, w: 64, h: 128, label: 'BACK', color: 'rgba(88, 86, 214, 0.2)' },
+                { x: 151, y: 355, w: 64, h: 128, label: 'IN', color: 'rgba(76, 217, 100, 0.2)' },
+                { x: 217, y: 355, w: 64, h: 128, label: 'FRONT', color: 'rgba(255, 59, 48, 0.2)' },
+                { x: 217, y: 485, w: 64, h: 64, label: 'DOWN', color: 'rgba(0, 150, 255, 0.2)' },
+
+                // Left Arm (แขนซ้าย)
+                { x: 308, y: 289, w: 64, h: 64, label: 'UP', color: 'rgba(0, 150, 255, 0.2)' },
+                { x: 308, y: 355, w: 64, h: 128, label: 'FRONT', color: 'rgba(255, 59, 48, 0.2)' },
+                { x: 374, y: 355, w: 64, h: 128, label: 'IN', color: 'rgba(76, 217, 100, 0.2)' },
+                { x: 440, y: 355, w: 64, h: 128, label: 'BACK', color: 'rgba(88, 86, 214, 0.2)' },
+                { x: 506, y: 355, w: 64, h: 128, label: 'OUT', color: 'rgba(255, 149, 0, 0.2)' },
+                { x: 308, y: 485, w: 64, h: 64, label: 'DOWN', color: 'rgba(0, 150, 255, 0.2)' }
+            ];
+
+            oCtx.font = 'bold 11px sans-serif';
+            oCtx.textAlign = 'center';
+            oCtx.textBaseline = 'middle';
+
+            parts.forEach(p => {
+                oCtx.fillStyle = p.color;
+                oCtx.fillRect(p.x, p.y, p.w, p.h);
+                oCtx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+                oCtx.lineWidth = 1;
+                oCtx.strokeRect(p.x, p.y, p.w, p.h);
+                oCtx.fillStyle = '#000';
+                oCtx.fillText(p.label, p.x + p.w / 2, p.y + p.h / 2);
+            });
+        }
+
+        // เริ่มต้นระบบ
+        saveState();
+        drawRobloxTemplate();
+
+        // เลือกเครื่องมือ
+        toolBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                toolBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTool = btn.dataset.tool;
+            });
+        });
+
+        brushSize.addEventListener('input', (e) => {
+            sizeVal.textContent = e.target.value;
+        });
+
+        toggleGuide.addEventListener('change', drawRobloxTemplate);
+
+        // การทำงานบน Canvas
+        designCanvas.addEventListener('mousedown', (e) => {
+            const x = e.offsetX;
+            const y = e.offsetY;
+
+            if (activeImg) {
+                isDraggingImg = true;
+                return;
+            }
+
+            if (currentTool === 'fill') {
+                ctx.fillStyle = colorPicker.value;
+                ctx.fillRect(0, 0, designCanvas.width, designCanvas.height);
+                saveState();
+                return;
+            }
+
+            isDrawing = true;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        });
+
+        designCanvas.addEventListener('mousemove', (e) => {
+            const x = e.offsetX;
+            const y = e.offsetY;
+
+            if (isDraggingImg && activeImg) {
+                imgPos.x = x - (activeImg.width * imgPos.scale) / 2;
+                imgPos.y = y - (activeImg.height * imgPos.scale) / 2;
+                drawRobloxTemplate();
+                return;
+            }
+
+            if (!isDrawing) return;
+
+            ctx.lineWidth = brushSize.value;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (currentTool === 'eraser') {
+                ctx.globalCompositeOperation = 'destination-out';
+            } else {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = colorPicker.value;
+            }
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+        });
+
+        designCanvas.addEventListener('mouseup', () => {
+            if (isDraggingImg) {
+                isDraggingImg = false;
+                return;
+            }
+            if (isDrawing) {
+                isDrawing = false;
+                ctx.globalCompositeOperation = 'source-over';
+                saveState();
+            }
+        });
+
+        // ระบบอัปโหลดรูปภาพ / สติกเกอร์
+        imageLoader.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    activeImg = img;
+                    imgPos = { x: 231, y: 74, scale: 128 / img.width };
+                    imgScale.value = Math.round(imgPos.scale * 100);
+                    imageControls.classList.remove('hidden');
+                    drawRobloxTemplate();
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        imgScale.addEventListener('input', (e) => {
+            if (!activeImg) return;
+            imgPos.scale = e.target.value / 100;
+            drawRobloxTemplate();
+        });
+
+        stampImgBtn.addEventListener('click', () => {
+            if (!activeImg) return;
+            const w = activeImg.width * imgPos.scale;
+            const h = activeImg.height * imgPos.scale;
+            ctx.drawImage(activeImg, imgPos.x, imgPos.y, w, h);
+            
+            activeImg = null;
+            imageLoader.value = '';
+            imageControls.classList.add('hidden');
+            drawRobloxTemplate();
+            saveState();
+        });
+
+        // เพิ่มข้อความ
+        addTextBtn.addEventListener('click', () => {
+            const text = textInput.value.trim();
+            if (!text) return;
+
+            ctx.fillStyle = colorPicker.value;
+            ctx.font = `bold ${fontSize.value}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(text, 295, 138);
+            textInput.value = '';
+            saveState();
+        });
+
+        // Undo ย้อนกลับ
+        undoBtn.addEventListener('click', () => {
+            if (history.length <= 1) return;
+            history.pop();
+            const prevState = new Image();
+            prevState.src = history[history.length - 1];
+            prevState.onload = () => {
+                ctx.clearRect(0, 0, designCanvas.width, designCanvas.height);
+                ctx.drawImage(prevState, 0, 0);
+            };
+        });
+
+        // ล้างผ้าใบ
+        clearBtn.addEventListener('click', () => {
+            if (confirm('ต้องการล้างลายเสื้อทั้งหมดใช่ไหม?')) {
+                ctx.clearRect(0, 0, designCanvas.width, designCanvas.height);
+                saveState();
+            }
+        });
+
+        // ดาวน์โหลดไฟล์ PNG
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'roblox-shirt-585x559.png';
+            link.href = designCanvas.toDataURL('image/png');
+            link.click();
+        });
+    </script>
+</body>
+                          </html>
